@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export default function AboutPage() {
   return (
-    <div className="bg-secondary min-h-screen">
+    <div className="bg-secondary min-h-screen py-10">
       {/* HERO */}
       <section className="py-20 text-center">
         <h1 className="text-4xl md:text-5xl font-bold mb-4">

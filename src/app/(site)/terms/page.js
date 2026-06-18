@@ -3,7 +3,7 @@
 export default function TermsPage() {
   return (
     <div className="bg-secondary min-h-screen py-16">
-      <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow">
+      <div className="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow my-10">
         <h1 className="text-3xl font-bold mb-6">Terms & Conditions</h1>
 
         <p className="text-gray-600 mb-4">

@@ -100,12 +100,22 @@ export async function POST(req) {
               shape: body.customCake?.shape || "",
               message: body.customCake?.message || "",
               description: body.customCake?.description || "",
-              image: imageUrl || "", // ✅ safe
+              image: imageUrl || "",
             }
           : undefined,
       totalAmount: body.totalAmount,
       status: "Pending",
     });
+
+    const existingOrder = await Order.findOne({
+      userId: decoded.id,
+      status: "Pending",
+      paymentMethod: "Online",
+    });
+
+    if (existingOrder) {
+      return NextResponse.json(existingOrder);
+    }
 
     const hasSavedAddress =
       user.address &&

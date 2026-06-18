@@ -170,7 +170,7 @@ export default function CustomCakePage() {
             <input
               type="text"
               name="message"
-              placeholder="Eg: Happy Birthday Aarav"
+              placeholder="Eg: Happy Birthday Test"
               value={formData.message}
               onChange={handleChange}
               className="w-full border border-gray-300 px-4 py-3 rounded-lg"
@@ -195,7 +195,7 @@ export default function CustomCakePage() {
           {/* Image Upload */}
           <div>
             <label className="block font-semibold mb-2">
-              Upload Reference Image (Max 2MB)
+              Upload Reference Image (Max 3MB)
             </label>
 
             <input

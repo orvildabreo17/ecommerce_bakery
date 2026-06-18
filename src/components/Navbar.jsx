@@ -149,13 +149,13 @@ export default function Navbar() {
                 <div className="flex gap-4">
                   <button
                     onClick={() => router.push("/login")}
-                    className="bg-accent text-white px-4 py-2 rounded-lg hover:bg-white border border-accent hover:text-accent transition"
+                    className="bg-accent text-white px-4 py-2 rounded-lg hover:bg-white border border-accent hover:text-accent transition cursor-pointer"
                   >
                     Login
                   </button>
                   <button
                     onClick={() => router.push("/register")}
-                    className="border border-primary text-primary px-4 py-2 rounded-lg hover:bg-primary hover:text-white transition"
+                    className="border border-primary text-primary px-4 py-2 rounded-lg hover:bg-primary hover:text-white transition cursor-pointer"
                   >
                     Register
                   </button>

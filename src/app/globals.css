@@ -124,3 +124,32 @@
 .animate-float {
   animation: float infinite ease-in-out;
 }
+
+.animate-spin-slow {
+  animation: spin 1.8s linear infinite;
+}
+
+.animate-whisk {
+  animation: whisk 1.2s ease-in-out infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes whisk {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(-12deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(12deg);
+  }
+}
+
+

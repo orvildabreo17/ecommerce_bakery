@@ -2,7 +2,6 @@ export const runtime = "nodejs";
 
 import { connectDB } from "@/lib/db";
 import Order from "@/models/Order";
-import User from "@/models/User";
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 

@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
+import ShopSkeleton from "./skeleton/page";
 
 export default function Shop() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -17,20 +19,33 @@ export default function Shop() {
   // 🔥 Fetch products
   useEffect(() => {
     const fetchProducts = async () => {
+      setLoading(true);
       const params = new URLSearchParams();
 
       if (search) params.append("search", search);
       if (category) params.append("category", category);
 
-      const res = await fetch(`/api/products?${params.toString()}`);
-      const data = await res.json();
+      try {
+        const res = await fetch(`/api/products?${params.toString()}`);
+        const data = await res.json();
 
-      setProducts(data.products);
-      setCategories(data.categories);
+        setProducts(data.products);
+        setCategories(data.categories);
+      } catch (error) {
+        console.error("Failed to load products:", error);
+        setProducts([]);
+        setCategories([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchProducts();
   }, [search, category]);
+
+  if (loading) {
+    return <ShopSkeleton />;
+  }
 
   return (
     <div className="bg-secondary min-h-screen py-16">

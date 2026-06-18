@@ -42,9 +42,14 @@ export default function OrderDetailPage() {
 
   const orderId = pathname?.split("/").pop();
 
-  const handleCopy = () => {
+  const handleOrderNumberCopy = () => {
     navigator.clipboard.writeText(order.orderNumber);
     toast.success("Order ID copied!");
+  };
+
+  const handleTransactionIdCopy = () => {
+    navigator.clipboard.writeText(order.payment.razorpay_payment_id);
+    toast.success("Transaction ID copied!");
   };
 
   useEffect(() => {
@@ -114,7 +119,7 @@ export default function OrderDetailPage() {
         <div className="flex items-center gap-3 mb-8">
           <Link
             href="/profile"
-            className="inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
           >
             <ArrowLeft size={16} />
             Back to History
@@ -133,7 +138,7 @@ export default function OrderDetailPage() {
                 <CopyIcon
                   className="ml-2 cursor-pointer hover:opacity-70"
                   size={18}
-                  onClick={handleCopy}
+                  onClick={handleOrderNumberCopy}
                 />
               </div>
             </div>
@@ -247,7 +252,7 @@ export default function OrderDetailPage() {
 
           <div className="grid gap-4 md:grid-cols-2 mb-8">
             <div>
-              <p className="text-sm text-gray-500">Status</p>
+              <p className="text-sm text-gray-500">Order Status</p>
               <p className="text-sm font-semibold">{order.status}</p>
               {order.status === "Rejected" && (
                 <p className="text-sm text-red-500 italic">
@@ -267,18 +272,36 @@ export default function OrderDetailPage() {
               <p className="text-sm font-semibold">{order.timeSlot || "-"}</p>
             </div>
             <div>
+              <p className="text-sm text-gray-500">Delivery Address</p>
+              <p className="font-medium">
+                {order.address?.street || "-"}, {order.address?.city || "-"}
+                {" - "}
+                {order.address?.pincode || "-"}
+              </p>
+            </div>
+            <div>
               <p className="text-sm text-gray-500">Payment Method</p>
               <p className="font-semibold">{order.paymentMethod || "-"}</p>
             </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500">Delivery Address</p>
-            <p className="font-medium">
-              {order.address?.street || "-"}, {order.address?.city || "-"}
-              {" - "}
-              {order.address?.pincode || "-"}
-            </p>
+            <div>
+              <p className="text-sm text-gray-500">Payment Status</p>
+              <p className="font-semibold">{order.payment.status || "-"}</p>
+            </div>
+            {order.paymentMethod === "Online" && order.payment.status === "paid" ? (
+              <div>
+                <p className="text-sm text-gray-500">Transaction ID</p>
+                <div className="flex">
+                  <p className="font-semibold">
+                    {order.payment.razorpay_payment_id || "-"}
+                  </p>
+                  <CopyIcon
+                    className="ml-3 mt-1 cursor-pointer hover:opacity-70"
+                    size={17}
+                    onClick={handleTransactionIdCopy}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

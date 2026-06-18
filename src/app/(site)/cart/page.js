@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import CartSkeleton from "./skeleton/page";
 import { useCart } from "@/context/CartContext";
 
 export default function CartPage() {
@@ -14,7 +15,7 @@ export default function CartPage() {
   }, []);
 
   // 🔴 Prevent hydration mismatch
-  if (!mounted) return null;
+  if (!mounted) return <CartSkeleton />;
 
   return (
     <div className="bg-secondary min-h-screen py-16">

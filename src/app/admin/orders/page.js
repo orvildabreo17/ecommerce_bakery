@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function AdminOrders() {
+  const router = useRouter();
   const [orders, setOrders] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [orderFilter, setOrderFilter] = useState("normal");
@@ -19,6 +21,10 @@ export default function AdminOrders() {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  const [viewProducts, setViewProducts] = useState(null);
+
+  const [selectedPayment, setSelectedPayment] = useState(null);
+
   const [initialized, setInitialized] = useState(false);
 
   const [rejectData, setRejectData] = useState({
@@ -27,7 +33,7 @@ export default function AdminOrders() {
   });
 
   useEffect(() => {
-    if (selectedOrder) {
+    if (selectedOrder || selectedPayment || viewProducts) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -36,7 +42,7 @@ export default function AdminOrders() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [selectedOrder]);
+  }, [selectedOrder, selectedPayment, viewProducts]);
 
   async function fetchOrders() {
     const res = await fetch("/api/admin/orders");
@@ -181,11 +187,12 @@ export default function AdminOrders() {
 
   function renderOrders(orderList) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-6">
         {orderList.map((order) => (
           <div
             key={order._id}
-            className={`relative overflow-hidden bg-white shadow-md rounded-xl p-5 border transition-all duration-500
+            onClick={() => router.push(`/admin/orders/${order.orderNumber}`)}
+            className={`relative overflow-hidden bg-white shadow-md rounded-xl p-5 border cursor-pointer hover:bg-gray-50 transition-all
             ${
               order.status === "Rejected"
                 ? "border-red-400"
@@ -216,24 +223,41 @@ export default function AdminOrders() {
 
             <div className="flex justify-between mb-4">
               <div>
-                <p className="text-xs font-mono text-gray-500">
+                <p className="text-xs font-semibold text-accent">
                   {order.orderNumber}
                 </p>
-                <h2 className="font-semibold text-lg">{order.customerName}</h2>
+                <h2 className="font-semibold text-sm">{order.customerName}</h2>
                 <p className="text-xs text-gray-500">
                   {new Date(order.createdAt).toLocaleDateString()}
                 </p>
               </div>
 
-              <div className="text-right">
-                <p className="font-bold text-lg text-left">
+              {/* <div className="text-right">
+                <p className="font-bold text-sm text-left">
                   ₹{order.totalAmount}
                 </p>
-                <p className="text-sm">Payment Method: {order.paymentMethod}</p>
-              </div>
+                {order.paymentMethod === "Online" ? (
+                  <div className="text-left">
+                    <p className="text-xs">Payment Method: Online</p>
+
+                    {order.status !== "Rejected" ? (
+                      <button
+                        onClick={(e) => {setSelectedPayment(order), e.stopPropagation()}}
+                        className="mt-1 text-xs text-blue-500 underline cursor-pointer"
+                      >
+                        View Payment Details
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-xs text-left">
+                    Payment Method: {order.paymentMethod}
+                  </p>
+                )}
+              </div> */}
             </div>
 
-            <div className="text-sm text-gray-600 space-y-1 mb-3">
+            {/* <div className="text-xs text-gray-600 space-y-0.5 mb-3">
               <p>{order.email}</p>
               <p>{order.phone}</p>
               <p>
@@ -252,8 +276,8 @@ export default function AdminOrders() {
                   </i>
                 </p>
               )}
-            </div>
-
+            </div> */}
+            {/* 
             <div className="bg-gray-100 p-3 rounded-lg mb-3 text-sm">
               <p>
                 <span className="font-semibold">Pickup Date:</span>{" "}
@@ -263,140 +287,92 @@ export default function AdminOrders() {
                 <span className="font-semibold">Time Slot:</span>{" "}
                 {order.timeSlot || "Not specified"}
               </p>
-            </div>
+            </div> */}
+            {/* 
+            <div className="mt-4 flex items-start gap-4">
+              {/* LEFT - PRODUCTS 
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-sm mb-1">
+                  {order.orderType === "custom" ? "Specifications" : "Products"}
+                </h3>
 
-            <div className="flex gap-6 mt-4 items-center">
-              <div className="flex gap-6 mt-4 items-center">
-                <div className="flex-1">
-                  <h3 className="font-semibold text-sm mb-2">
-                    {order.orderType === "custom"
-                      ? "Specifications"
-                      : "Products"}
-                  </h3>
-
-                  {order.orderType === "custom" ? (
-                    <div className="text-sm text-gray-500 flex items-center justify-between">
-                      <button
-                        onClick={() => setSelectedOrder(order)}
-                        className="text-blue-600 hover:underline text-xs font-semibold cursor-pointer"
-                      >
-                        View Details
-                      </button>
-                    </div>
-                  ) : (
-                    order.products.map((item, index) => (
-                      <div
-                        key={item._id || index}
-                        className="flex justify-between border-b pb-1 text-xs"
-                      >
-                        <span>
-                          {item.name}{" "}
-                          {item.size && (
-                            <span className="text-xs bg-lime-100 p-0.5 rounded">
-                              ({item.size})
-                            </span>
-                          )}{" "}
-                          × {item.quantity}
-                        </span>
-                        <span>₹{item.price}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {order.status !== "Rejected" && order.status !== "Completed" && (
-                <div className="w-32 space-y-2">
-                  <select
-                    value={order.status}
-                    onChange={(e) => updateStatus(order._id, e.target.value)}
-                    className="w-full border p-1.5 text-xs rounded"
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Ready to Pickup">Ready to Pickup</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-
+                {order.orderType === "custom" ? (
                   <button
-                    onClick={() =>
-                      setRejectData({
-                        orderId: order._id,
-                        reason: "Out of stock",
-                      })
-                    }
-                    className="w-full bg-red-500 hover:bg-red-600 text-white py-1.5 text-xs rounded transition cursor-pointer"
+                    onClick={() => setSelectedOrder(order)}
+                    className="text-blue-600 text-xs underline"
                   >
-                    Reject
+                    View Details
                   </button>
-                  {rejectData.orderId && (
-                    <div className="fixed inset-0 flex items-center justify-center z-50">
-                      <div className="bg-white rounded-xl shadow-xl p-6 w-96">
-                        <h3 className="text-lg font-semibold mb-3">
-                          Select Rejection Reason
-                        </h3>
+                ) : (
+                  (() => {
+                    const visibleProducts = order.products?.slice(0, 2) || [];
+                    const remainingCount = (order.products?.length || 0) - 2;
 
-                        <div className="space-y-2 text-sm">
-                          {[
-                            "Out of stock",
-                            "Kitchen closed",
-                            "Delivery slot unavailable",
-                            "Payment issue",
-                            "Incorrect order details",
-                          ].map((reason) => (
-                            <label
-                              key={reason}
-                              className="flex gap-2 cursor-pointer"
-                            >
-                              <input
-                                type="radio"
-                                name="reject"
-                                value={reason}
-                                checked={rejectData.reason === reason}
-                                onChange={(e) =>
-                                  setRejectData({
-                                    ...rejectData,
-                                    reason: e.target.value,
-                                  })
-                                }
-                              />
-                              {reason}
-                            </label>
-                          ))}
-                        </div>
-
-                        <div className="flex justify-end gap-2 mt-5">
-                          <button
-                            onClick={() =>
-                              setRejectData({ orderId: null, reason: "" })
-                            }
-                            className="px-4 py-2 bg-gray-200 rounded cursor-pointer"
+                    return (
+                      <>
+                        {visibleProducts.map((item, index) => (
+                          <div
+                            key={item._id || index}
+                            className="flex justify-between border-b pb-1 text-xs"
                           >
-                            Cancel
-                          </button>
+                            <span className="truncate">
+                              {item.name}
+                              {item.size && (
+                                <span className="ml-1 bg-lime-100 px-1 rounded text-xs">
+                                  ({item.size})
+                                </span>
+                              )}{" "}
+                              × {item.quantity}
+                            </span>
+                            <span>₹{item.price}</span>
+                          </div>
+                        ))}
 
+                        {remainingCount > 0 && (
                           <button
-                            disabled={!rejectData.reason}
-                            onClick={() => {
-                              updateStatus(
-                                rejectData.orderId,
-                                "Rejected",
-                                rejectData.reason,
-                              );
-                              setRejectData({ orderId: null, reason: "" });
-                            }}
-                            className="px-4 py-2 bg-red-500 text-white rounded disabled:opacity-50 cursor-pointer"
+                            onClick={() => setViewProducts(order.products)}
+                            className="text-blue-600 text-xs mt-1 underline cursor-pointer"
                           >
-                            Reject
+                            View {remainingCount} more
                           </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+                        )}
+                      </>
+                    );
+                  })()
+                )}
+              </div>*/}
+
+            {/* RIGHT - ACTIONS */}
+            {order.status !== "Rejected" && order.status !== "Completed" && (
+              <div className="flex space-x-2 w-30 h-6">
+                <select
+                  value={order.status}
+                  onChange={(e) => updateStatus(order._id, e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full border text-xs rounded bg-white shadow"
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="Processing">Processing</option>
+                  <option value="Ready to Pickup">Ready to Pickup</option>
+                  <option value="Completed">Completed</option>
+                </select>
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setRejectData({
+                      orderId: order._id,
+                      reason: "Out of stock",
+                    });
+                  }}
+                  className="w-full bg-red-500 hover:bg-red-600 text-white py-1.5 text-xs rounded"
+                >
+                  Reject
+                </button>
+              </div>
+            )}
           </div>
+          // </div>
         ))}
       </div>
     );
@@ -546,7 +522,7 @@ export default function AdminOrders() {
               </p>
               <p>
                 <strong>Image:</strong>{" "}
-                {(selectedOrder.customCake?.image && (
+                {selectedOrder.customCake?.image && (
                   <div className="relative w-full h-60 mt-4">
                     <Image
                       src={selectedOrder.customCake.image}
@@ -555,7 +531,7 @@ export default function AdminOrders() {
                       className="object-cover rounded"
                     />
                   </div>
-                ))}
+                )}
               </p>
             </div>
 
@@ -565,6 +541,80 @@ export default function AdminOrders() {
             >
               Close
             </button>
+          </div>
+        </div>
+      )}
+      {selectedPayment && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-[90%] max-w-sm shadow-lg relative">
+            {/* CLOSE BUTTON */}
+            <button
+              onClick={() => setSelectedPayment(null)}
+              className="absolute top-2 right-3 text-gray-500 text-lg cursor-pointer hover:text-gray-700 transition"
+            >
+              ✕
+            </button>
+
+            <h2 className="text-lg font-semibold mb-4">Payment Details</h2>
+
+            <div className="text-sm space-y-2">
+              <p>
+                <strong>Status:</strong>{" "}
+                <span
+                  className={
+                    selectedPayment.payment?.status === "paid"
+                      ? "text-green-600"
+                      : selectedPayment.payment?.status === "failed"
+                        ? "text-red-500"
+                        : "text-yellow-500"
+                  }
+                >
+                  {selectedPayment.payment?.status}
+                </span>
+              </p>
+
+              <p>
+                <strong>Method:</strong> {selectedPayment.paymentMethod}
+              </p>
+
+              <p>
+                <strong>Transaction ID:</strong>{" "}
+                {selectedPayment.payment?.razorpay_payment_id || "-"}
+              </p>
+
+              <p>
+                <strong>Razorpay Order ID:</strong>{" "}
+                {selectedPayment.payment?.razorpay_order_id || "-"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      {viewProducts && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-[90%] max-w-md shadow-lg relative">
+            <button
+              onClick={() => setViewProducts(null)}
+              className="absolute top-2 right-3 text-gray-500 text-lg cursor-pointer hover:text-gray-700 transition"
+            >
+              ✕
+            </button>
+
+            <h2 className="text-lg font-semibold mb-4">All Products</h2>
+
+            <div className="space-y-2 text-sm max-h-100 overflow-y-auto">
+              {viewProducts.map((item, index) => (
+                <div
+                  key={item._id || index}
+                  className="flex justify-between border-b pb-2"
+                >
+                  <span>
+                    {item.name} ({item.size || "Regular"}) × {item.quantity}
+                  </span>
+                  <span>₹{item.price}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

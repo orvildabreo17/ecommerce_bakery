@@ -188,36 +188,92 @@ export default function CheckoutPage() {
   };
 
   const handlePayment = async () => {
-    await loadScript();
+    const scriptLoaded = await loadScript();
+    if (!scriptLoaded) {
+      toast.error("Razorpay SDK failed to load");
+      return;
+    }
 
-    const res = await fetch("/api/payment/create-order", {
+    // 1. FIRST create order in DB (pending)
+    // 🔥 CHECK IF ORDER ALREADY EXISTS
+    let orderId = localStorage.getItem("pendingOrderId");
+
+    if (!orderId) {
+      const orderRes = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: user.name,
+          email: user.email,
+          phone: formData.phone,
+          address: showAddressForm ? formData.address : user.address,
+          orderType,
+          pickupDate: formData.pickupDate,
+          timeSlot: formData.timeSlot,
+          paymentMethod: "Online",
+          products: orderType === "normal" ? cartItems : [],
+          customCake: orderType === "custom" ? customData : undefined,
+          totalAmount: totalPrice,
+        }),
+      });
+
+      const orderData = await orderRes.json();
+
+      if (!orderRes.ok) {
+        toast.error(orderData.message || "Order creation failed");
+        return;
+      }
+
+      orderId = orderData._id;
+
+      // ✅ STORE ORDER ID
+      localStorage.setItem("pendingOrderId", orderId);
+    }
+
+    // 2. CREATE RAZORPAY ORDER (backend)
+    const paymentRes = await fetch("/api/payment/create-order", {
       method: "POST",
-      body: JSON.stringify({ amount: totalPrice }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amount: totalPrice,
+        orderId: orderId,
+      }),
     });
 
-    const order = await res.json();
+    const razorpayOrder = await paymentRes.json();
 
+    // 3. OPEN RAZORPAY
     const options = {
       key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      amount: order.amount,
+      amount: razorpayOrder.amount,
       currency: "INR",
       name: "Your Bakery",
       description: "Order Payment",
-      order_id: order.id,
+      order_id: razorpayOrder.id,
 
       handler: async function (response) {
-        console.log(response);
-
-        await fetch("/api/orders/confirm", {
+        // 4. VERIFY PAYMENT IN BACKEND
+        const verifyRes = await fetch("/api/payment/verify", {
           method: "POST",
-          body: JSON.stringify(response),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...response,
+            orderId: orderId,
+          }),
         });
 
-        // after payment success place order
-        await placeOrder();
+        const verifyData = await verifyRes.json();
 
-        clearCart();
-        toast.success("Payment successful!");
+        if (verifyRes.ok) {
+          localStorage.removeItem("pendingOrderId");
+          toast.success("Payment successful!");
+          clearCart();
+          setShowSuccess(true);
+
+          setTimeout(() => router.push("/"), 3000);
+        } else {
+          toast.error("Payment verification failed");
+        }
       },
 
       prefill: {
@@ -230,8 +286,8 @@ export default function CheckoutPage() {
       },
     };
 
-    const paymentObject = new window.Razorpay(options);
-    paymentObject.open();
+    const rzp = new window.Razorpay(options);
+    rzp.open();
   };
 
   // 🔥 NEW FUNCTION deciding what button does
@@ -340,7 +396,7 @@ export default function CheckoutPage() {
               </label>
 
               <div className="space-y-2">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
                     name="paymentMethod"
@@ -351,7 +407,7 @@ export default function CheckoutPage() {
                   Cash on Pickup
                 </label>
 
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
                     name="paymentMethod"
